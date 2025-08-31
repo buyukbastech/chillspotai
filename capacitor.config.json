@@ -1,0 +1,9 @@
+{
+  "appId": "com.yourbrand.chillspot",
+  "appName": "ChillSpot AI",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": false
+  }
+}

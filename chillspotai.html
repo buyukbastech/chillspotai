@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+  <title>ChillSpot AI</title>
+
+  <!-- MapLibre GL -->
+  <link href="https://unpkg.com/maplibre-gl@3.6.1/dist/maplibre-gl.css" rel="stylesheet">
+  <script src="https://unpkg.com/maplibre-gl@3.6.1/dist/maplibre-gl.js"></script>
+
+  <!-- Google Fonts: Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500&display=swap" rel="stylesheet">
+
+  <style>
+  :root{
+    --bg:#f6f7fb; --card:#ffffff; --ink:#0f172a;
+    --bd:#e5e7eb; --shadow:0 20px 40px rgba(16,24,40,.12);
+    --green:#16a34a; --red:#dc2626;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:var(--bg); font-family:'Poppins',system-ui,Segoe UI,Roboto,Arial;
+    color:var(--ink); display:flex; justify-content:center;
+    font-style: normal; font-weight: 300;
+  }
+  b, strong { font-weight: 500 !important; }
+  .app{width:100%; max-width:430px; min-height:100vh; background:#fff0; display:flex; flex-direction:column}
+
+  /* === ÜST BAR === */
+  .header{
+    position:sticky; top:0; z-index:20; background:#fff;
+    border-bottom:1px solid #eef2f7; padding:10px 14px 12px;
+  }
+  .topbar{display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .brand{display:flex; align-items:center; gap:10px}
+  .logo{
+    width:34px; height:34px; border-radius:12px; flex:0 0 34px;
+    display:grid; place-items:center; color:#fff;
+    background:linear-gradient(135deg,#6d5efc 0%, #8e5af7 50%, #aa45d4 100%);
+    box-shadow:0 8px 20px rgba(125,90,245,.35);
+    border:1px solid rgba(255,255,255,.35);
+  }
+  .brand-text{display:flex; flex-direction:column; line-height:1.1}
+  .brand-name{font-weight:400; font-size:15px}
+  .brand-sub{font-size:11px; opacity:.75; margin-top:2px}
+
+  .actions{display:flex; align-items:center; gap:8px}
+  .icon-btn{
+    width:34px; height:34px; border-radius:12px; border:1px solid #ebeff5; background:#fff;
+    display:grid; place-items:center; cursor:pointer;
+    box-shadow:0 6px 16px rgba(2,6,23,.06);
+  }
+  .icon-btn svg{width:18px;height:18px;stroke:#616e7c;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+  /* Search */
+  .search{
+    display:flex; align-items:center; gap:10px; margin-top:10px;
+    background:#f4f6f9; border:1px solid #eef2f7;
+    padding:10px 12px; border-radius:14px; color:#64748b;
+    box-shadow: inset 0 2px 6px rgba(2,6,23,.03);
+  }
+  .search input{border:none; background:transparent; outline:none; flex:1; font-weight:400; color:var(--ink)}
+  .search button{background:none;border:none;cursor:pointer;padding:0;display:grid;place-items:center}
+
+  /* Settings modal */
+  .overlay{position:fixed; inset:0; background:rgba(0,0,0,.25); display:none; align-items:center; justify-content:center; z-index:50}
+  .overlay.show{display:flex}
+  .sheet{width:92%; max-width:420px; background:#fff; border:1px solid #e5e7eb; border-radius:16px; box-shadow:0 24px 54px rgba(2,6,23,.22); padding:16px}
+  .sheet h3{margin:0 0 8px; font-weight:500}
+  .lang-list{display:flex; gap:8px; margin:10px 0 12px}
+  .lang-list button{flex:1; border:1px solid #e5e7eb; background:#f8fafc; padding:10px; border-radius:12px; cursor:pointer}
+  .lang-list button.active{border-color:#6366f1; background:#eef2ff}
+  .logout{width:100%; margin-top:4px; padding:12px; border:none; border-radius:12px; background:#fee2e2; color:#991b1b; cursor:pointer}
+  .sheet .close{position:absolute; right:18px; top:14px; background:none; border:none; cursor:pointer}
+
+  /* Pages */
+  .page{display:none; padding:12px 0 90px}
+  .page.active{display:block}
+
+  /* ==== AI ASİSTAN SAYFASI ==== */
+  .ai-badge{
+    margin:14px 16px 6px; display:inline-flex; align-items:center; gap:8px;
+    background:linear-gradient(135deg,#c084fc,#f0abfc);
+    color:#fff; padding:8px 12px; border-radius:999px; font-weight:400; font-size:12px;
+    box-shadow:0 10px 24px rgba(168,85,247,.25);
+  }
+  .ai-panel{
+    margin:8px 16px; background:#fff; border:1px solid #e9eef7; border-radius:20px;
+    box-shadow:0 16px 38px rgba(16,24,40,.08); padding:14px 14px 12px;
+  }
+  .ai-head{display:flex; align-items:center; gap:10px; margin-bottom:8px}
+  .ai-head .brain{
+    width:30px;height:30px;border-radius:999px;display:grid;place-items:center;color:#fff;
+    background:linear-gradient(135deg,#7c3aed,#ec4899);border:1px solid rgba(255,255,255,.6);
+  }
+  .ai-head .title{font-weight:500}
+  .ai-bubble{
+    background:#ffeef6; border:1px solid rgba(236,72,153,.22);
+    padding:12px 14px; border-radius:14px; font-weight:300; color:#374151; margin:8px 0 10px;
+  }
+
+  .moods{display:flex; flex-wrap:wrap; gap:8px}
+  .mood{
+    display:inline-flex; align-items:center; gap:6px;
+    padding:8px 10px; border-radius:999px; border:1px solid #e6eaf2; background:#fff;
+    font-size:13px; cursor:pointer; box-shadow:0 6px 16px rgba(2,6,23,.05)
+  }
+  .mood.active{border-color:#a855f7; box-shadow:0 10px 26px rgba(168,85,247,.22)}
+
+  .section-title{margin:16px 16px 8px; font-weight:400}
+
+  .insights{display:flex; flex-direction:column; gap:10px; margin:0 16px}
+  .ins-card{
+    display:flex; gap:10px; align-items:flex-start;
+    background:#eef4ff; border:1px solid #deebff; border-radius:14px; padding:12px 12px;
+  }
+  .ins-ico{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:#e0e7ff;border:1px solid #c7d2fe;color:#374151;font-size:14px}
+  .ins-body b{font-weight:500}
+
+  .tile-row{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:14px 16px}
+  .tile{
+    border-radius:18px; padding:16px; color:#fff; box-shadow:0 12px 28px rgba(0,0,0,.18); cursor:pointer;
+    display:flex; flex-direction:column; gap:6px; align-items:flex-start;
+  }
+  .tile small{display:block; opacity:.9}
+  .tile-ico svg{width:22px;height:22px;display:block}
+  .tile-ico svg *{stroke:#fff; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round}
+  .t-future{background:linear-gradient(135deg,#10b981,#3b82f6)}
+  .t-analiz{background:linear-gradient(135deg,#f97316,#fb7185)}
+
+  /* === Map hero === */
+  .map-top{position:relative;margin:10px 16px 0}
+  #mapCanvas{
+    width:100%; height:240px; border-radius:18px; overflow:hidden;
+    border:1px solid var(--bd); box-shadow:0 12px 28px rgba(2,6,23,.08); background:#e5e7eb;
+  }
+  .map-hud{position:absolute; right:18px; top:12px; display:flex; gap:8px}
+  .hud-btn{width:38px;height:38px;border-radius:12px;border:1px solid #e5e7eb;background:#fff;box-shadow:0 8px 18px rgba(2,6,23,.08); cursor:pointer}
+
+  /* === Mor AI Kartı (Harita sayfasındaki) === */
+  .card-ai{
+    margin:14px 16px; color:#fff; border-radius:22px; padding:16px 16px 14px;
+    border:1px solid rgba(255,255,255,.28);
+    background:
+      radial-gradient(1200px 300px at -10% -30%, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 60%),
+      linear-gradient(135deg,#3f37c9 0%, #5b2ccf 28%, #7c3aed 55%, #9d2bb5 78%, #b3267e 100%);
+    box-shadow:0 22px 48px rgba(96, 52, 219, .35);
+  }
+  .ai-top{display:flex; gap:12px; align-items:center; margin-bottom:8px}
+  .ai-mark{width:36px; height:36px; border-radius:12px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.45); display:grid; place-items:center}
+  .ai-title{display:flex; align-items:center; gap:8px}
+  .ai-title .name{font-weight:500}
+  .ai-body{font-weight:300; line-height:1.55}
+  .ai-meta{display:flex; gap:16px; margin-top:10px; font-weight:400; opacity:.95; flex-wrap:wrap}
+  .ai-chip{display:inline-flex; gap:6px; align-items:center}
+  .chip-green{color:#86efac}
+  .chip-yellow{color:#fde68a}
+  .chip-ico{width:16px;height:16px;display:block}
+  .chip-ico *{stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .route-btn{padding:6px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+
+  /* Score & Nearby (Map sayfasında) */
+  .card{margin:12px 16px; background:#fff; border:1px solid #e5e7eb; border-radius:18px; box-shadow:0 16px 40px rgba(16,24,40,.08); padding:16px}
+  .card-score .score-head{display:flex;align-items:center;justify-content:space-between}
+  .score-title{font-weight:400}
+  .score-sub{font-size:12px; color:#64748b; font-weight:300}
+  .mic-btn{width:42px;height:42px;border-radius:14px;border:none;background:linear-gradient(135deg,#60a5fa,#6366f1);color:#fff;cursor:pointer}
+  .score-row{display:flex;align-items:center;justify-content:space-between;margin:8px 0}
+  .score-num{font-weight:400;font-size:28px}
+  .score-num .of{font-size:14px;color:#94a3b8;margin-left:4px}
+  .score-level{font-weight:400;color:#16a34a}
+  .score-bar{height:10px;background:#eef2ff;border-radius:999px;overflow:hidden}
+  .score-fill{height:100%;background:linear-gradient(90deg,#60a5fa,#22c55e)}
+  .near-cards{display:flex;flex-direction:column;gap:10px;margin:0 16px 90px}
+  .near-card{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:#fff;border:1px solid #e5e7eb;border-radius:16px;padding:14px 16px;box-shadow:0 12px 28px rgba(2,6,23,.06)
+  }
+  .near-left{display:flex;flex-direction:column;gap:6px}
+  .near-title{font-weight:400}
+  .meta-row{display:flex;gap:10px;align-items:center;color:#64748b;font-weight:300;font-size:12px;flex-wrap:wrap}
+  .badge{padding:4px 8px;border-radius:999px;background:#eef2ff;border:1px solid #e5e7eb;color:#475569;font-weight:300;font-size:11px}
+  .future{color:#16a34a}
+  .near-score{font-weight:400;color:#6d28d9;font-size:22px;text-align:right}
+  .near-actions{display:flex; gap:8px; margin-top:6px; flex-wrap:wrap}
+  .near-actions .mini{padding:6px 10px;border:1px solid #e5e7eb;border-radius:10px;background:#f8fafc;cursor:pointer;font-size:12px}
+
+  /* ===== Future Chill ===== */
+  .fc-badge{
+    margin:12px 16px 8px; display:inline-flex; align-items:center; gap:8px;
+    background:linear-gradient(135deg,#22c55e,#14b8a6); color:#fff; padding:8px 12px;
+    border-radius:999px; font-weight:400; font-size:12px; box-shadow:0 10px 24px rgba(20,184,166,.25)
+  }
+  .fc-card{margin:8px 16px; background:#fff; border:1px solid #e9eef7; border-radius:20px; box-shadow:0 16px 38px rgba(16,24,40,.08); padding:14px}
+  .fc-title{font-weight:400; margin-bottom:8px}
+  .fc-scale{display:flex; justify-content:space-between; font-size:12px; color:#64748b}
+  .fc-track{height:8px; border-radius:999px; background:linear-gradient(90deg,#22c55e,#94a3b8); margin:8px 0 10px; position:relative}
+  .fc-range{width:100%; -webkit-appearance:none; appearance:none; background:transparent; position:absolute; top:-6px; height:20px}
+  .fc-range::-webkit-slider-thumb{-webkit-appearance:none; width:22px;height:22px;border-radius:50%; background:#fff; border:2px solid #3b82f6; box-shadow:0 4px 10px rgba(2,6,23,.2)}
+  .fc-now{font-size:22px; color:#2563eb; font-weight:500}
+  .fc-window{font-size:12px; color:#64748b}
+
+  .pred-list{display:flex; flex-direction:column; gap:10px; margin:0 16px}
+  .pred{display:flex; align-items:center; justify-content:space-between; gap:12px; background:#fff; border:1px solid #e9eef7; border-radius:14px; padding:12px 14px; box-shadow:0 10px 24px rgba(2,6,23,.06)}
+  .pred-left{display:flex; flex-direction:column; gap:2px}
+  .pred-title{font-weight:400}
+  .pred-sub{font-size:12px; color:#64748b}
+  .pred-tip{font-size:12px; color:#0f766e}
+  .pred-delta{font-weight:500}
+  .pos{color:#16a34a} .neg{color:#dc2626}
+
+  .week-card{margin:12px 16px; background:#fff; border:1px solid #e9eef7; border-radius:20px; box-shadow:0 16px 38px rgba(16,24,40,.08); padding:14px}
+  .week-title{font-weight:400}
+  .week-bars{display:flex; align-items:flex-end; gap:10px; height:120px; margin-top:10px}
+  .week-bar{width:36px;border-radius:12px;background:linear-gradient(180deg,#60a5fa,#34d399);display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-top:6px;box-shadow:0 10px 24px rgba(2,6,23,.1)}
+  .week-num{font-size:12px; margin-top:6px}
+  .week-day{font-size:12px; opacity:.85; margin-top:4px; text-align:center}
+
+  /* ===== Profil ===== */
+  .profile-card{margin:12px 16px; background:#fff; border:1px solid #e9eef7; border-radius:20px; box-shadow:0 16px 38px rgba(16,24,40,.08); padding:14px}
+  .stats{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:12px 16px}
+  .stat{background:#fff; border:1px solid var(--bd); border-radius:16px; padding:16px; text-align:center; box-shadow:var(--shadow)}
+  .stat .val{font-weight:500; font-size:24px; background:linear-gradient(135deg,#667eea,#22c55e); background-clip:text; -webkit-background-clip:text; color:transparent; -webkit-text-fill-color:transparent}
+  .toggle{display:flex; align-items:center; justify-content:space-between; padding:12px 0; border-bottom:1px solid #f1f5f9}
+  .toggle:last-child{border-bottom:none}
+  .switch{width:52px;height:28px;border-radius:14px;background:#e5e7eb;position:relative;cursor:pointer}
+  .switch.active{background:linear-gradient(135deg,#667eea,#a78bfa)}
+  .switch .knob{width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.15);position:absolute;top:2px;left:2px;transition:.2s}
+  .switch.active .knob{transform:translateX(24px)}
+
+  /* Bottom nav */
+  .nav{
+    position:fixed; left:0; right:0; bottom:0; z-index:30;
+    background:rgba(255,255,255,.95); border-top:1px solid #eaeaea; backdrop-filter:blur(8px);
+  }
+  .nav-wrap{max-width:430px; margin:0 auto; display:flex; gap:10px; padding:10px}
+  .nav .it{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:6px;
+    padding:10px 8px; border-radius:14px; cursor:pointer; color:#94a3b8;
+    transition:transform .12s ease, background .2s ease, color .2s ease; font-weight:400;
+  }
+  .nav .it:active{transform:scale(.98)}
+  .nav .it .ico svg{width:22px;height:22px;display:block}
+  .nav .it .ico svg *{stroke:#94a3b8; stroke-width:2; fill:none; stroke-linecap:round; stroke-linejoin:round}
+  .nav .it .lbl{font-size:12px}
+  .nav .it.active{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;box-shadow:0 12px 24px rgba(22,163,74,.25)}
+  .nav .it.active .ico svg *{stroke:#fff}
+
+  /* === Auth Overlay === */
+  .auth-overlay{
+    position:fixed; inset:0; background:radial-gradient(1200px 600px at -10% -20%, rgba(255,255,255,.08), transparent 60%), #0F0F23;
+    color:#fff; z-index:1000; display:none; overflow:auto;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .auth-card{
+    width:100%; max-width:440px; border-radius:28px; padding:28px 24px;
+    background:linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
+    border:1px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(24px); box-shadow:0 32px 64px rgba(0,0,0,.35); position:relative;
+    overflow:hidden;
+  }
+  .auth-glow{
+    position:absolute; inset:-2px; pointer-events:none;
+    background:
+      radial-gradient(600px 120px at 20% 0%, rgba(168,85,247,.25), transparent 60%),
+      radial-gradient(600px 120px at 80% 100%, rgba(236,72,153,.2), transparent 60%);
+    -webkit-mask: linear-gradient(#000,transparent 30%,transparent 70%,#000) 0 0/100% 100%;
+            mask: linear-gradient(#000,transparent 30%,transparent 70%,#000) 0 0/100% 100%;
+  }
+  .auth-logo{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;margin:0 auto 14px;
+    background:linear-gradient(135deg,#8B5CF6,#EC4899); box-shadow:0 18px 36px rgba(139,92,246,.35); font-size:28px}
+  .auth-title{font-weight:500; text-align:center; font-size:22px; margin-bottom:6px}
+  .auth-sub{opacity:.85; text-align:center; margin-bottom:16px}
+
+  .auth-label{font-size:12px; opacity:.8; margin:10px 6px 6px}
+  .auth-row{position:relative}
+  .auth-input{
+    width:100%;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.18);
+    background:rgba(255,255,255,.06);color:#fff;margin-bottom:10px; outline:none;
+  }
+  .auth-eye{
+    position:absolute; right:12px; top:12px; background:none; border:none; color:#cbd5e1; cursor:pointer;
+  }
+  .auth-actions{margin-top:6px}
+  .auth-check{display:flex;align-items:center;gap:8px;font-size:12px;opacity:.9;margin:8px 2px}
+  .auth-btn{width:100%;padding:14px 16px;border:none;border-radius:16px;margin-top:6px;background:linear-gradient(135deg,#8B5CF6,#EC4899);color:#fff;cursor:pointer;font-weight:500}
+  .auth-link{display:block;text-align:center;margin-top:12px;opacity:.9;cursor:pointer}
+  .auth-muted{display:block;text-align:center;margin-top:6px;opacity:.7;cursor:pointer;font-size:12px}
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">🧠</div>
+        <div class="brand-text">
+          <div class="brand-name" data-t="brandName">ChillSpot AI</div>
+          <div class="brand-sub" data-t="tagline">Yapay zeka destekli huzur rehberi</div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="icon-btn" id="settingsBtn" title="Ayarlar">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/>
+            <path d="M19.4 15a1 1 0 0 0 .2 1.1l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1 1 0 0 0-1.1-.2 8.7 8.7 0 0 1-1.6.7 1 1 0 0 0-.7.9V21a2 2 0 1 1-4 0v-.2a1 1 0 0 0-.7-.9 8.7 8.7 0 0 1-1.6-.7 1 1 0 0 0-1.1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1 1 0 0 0 .2-1.1 8.7 8.7 0 0 1-.7-1.6 1 1 0 0 0-.9-.7H3a2 2 0 1 1 0-4h.2a1 1 0 0 0 .9-.7 8.7 8.7 0  0 1 .7-1.6 1 1 0 0 0-.2-1.1l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1 1 0 0 0 1.1.2 8.7 8.7 0 0 1 1.6-.7 1 1 0 0 0 .7-.9V3a2 2 0 1 1 4 0v.2a1 1 0 0 0 .7.9 8.7 8.7 0 0 1 1.6.7 1 1 0 0 0 1.1-.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1 1 0 0 0-.2 1.1c.3.5.5 1 .7 1.6a1 1 0 0 0 .9.7H21a2 2 0 1 1 0 4h-.2a1 1 0 0 0-.9.7c-.2.6-.4 1.1-.7 1.6z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="search">
+      <button aria-label="Ara">
+        <svg width="18" height="18" viewBox="0 0 24 24" style="stroke:#94a3b8;fill:none;stroke-width:2">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+      </button>
+      <input id="searchInput" data-ph="search" placeholder="Huzurlu bir yer ara…" />
+      <button id="micBtn" aria-label="Sesle ara" title="Sesle ara">
+        <svg width="18" height="18" viewBox="0 0 24 24" style="stroke:#94a3b8;fill:none;stroke-width:2">
+          <path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v1a7 7 0 0 1-14 0v-1"/>
+          <path d="M12 19v3"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===== AI ASSISTANT ===== -->
+  <div class="page active" id="aiPage">
+    <div class="ai-badge" data-t="aiActive">🧠 AI Asistan Aktif</div>
+
+    <div class="ai-panel">
+      <div class="ai-head">
+        <div class="brain">🧠</div>
+        <div class="title">ChillSpot AI</div>
+      </div>
+
+      <div class="ai-bubble" id="aiWelcome" data-t="welcome">
+        Merhaba! Bugün nasıl hissediyorsun? Sana özel huzurlu mekânlar önerebilirim. 🌿
+      </div>
+
+      <div class="moods" id="moodGrid">
+        <button class="mood" onclick="setMood(this,'tired')"   data-t="mood_tired">😴 Yorgun</button>
+        <button class="mood" onclick="setMood(this,'stressed')" data-t="mood_stress">😤 Stresli</button>
+        <button class="mood" onclick="setMood(this,'focused')"  data-t="mood_focus">🎯 Odaklanmak istiyorum</button>
+        <button class="mood" onclick="setMood(this,'social')"   data-t="mood_social">☕ Sosyalleşmek</button>
+        <button class="mood" onclick="setMood(this,'date')"     data-t="mood_date">❤️ Randevu</button>
+        <button class="mood" onclick="setMood(this,'outdoor')"  data-t="mood_outdoor">🌤️ Açık Alan</button>
+      </div>
+    </div>
+
+    <div class="section-title" data-t="insights">AI İçgörüleri</div>
+    <div class="insights" id="insightsList"></div>
+
+    <div class="tile-row">
+      <div class="tile t-future" onclick="switchPage('futurePage', document.getElementById('nav-future'))">
+        <div class="tile-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l3 2"/></svg></div>
+        <span data-t="futureChill">Future Chill</span>
+        <small data-t="futureDesc">Gelecek tahminleri</small>
+      </div>
+      <div class="tile t-analiz" onclick="notify('📊 Kişisel rapor (demo)')">
+        <div class="tile-ico"><svg viewBox="0 0 24 24"><path d="M4 19V9"/><path d="M10 19V5"/><path d="M16 19v-7"/><path d="M3 19h18"/></svg></div>
+        <span data-t="aiAnaliz">AI Analiz</span>
+        <small data-t="aiAnalizDesc">Kişisel rapor</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== HARİTA ===== -->
+  <div class="page" id="mapPage">
+    <div class="map-top">
+      <div id="mapCanvas"></div>
+      <div class="map-hud">
+        <button class="hud-btn" onclick="CS.useMyLocation()" title="Konum">📍</button>
+        <button class="hud-btn" onclick="CS.setMapStyle('light')" title="Açık">🌞</button>
+        <button class="hud-btn" onclick="CS.setMapStyle('dark')" title="Koyu">🌙</button>
+        <button class="hud-btn" onclick="CS.setMapStyle('sat')" title="Harita">🛰️</button>
+      </div>
+    </div>
+
+    <!-- Mor öneri kartı -->
+    <div class="card-ai">
+      <div class="ai-top">
+        <div class="ai-mark">🧠</div>
+        <div class="ai-title"><div class="name">ChillSpot AI</div><div>✨</div></div>
+      </div>
+      <div id="aiRecoMapText" class="ai-body">Bugün stresli görünüyorsun. Sana 200m mesafedeki Silent Café’yi öneriyoruz — <b>%92</b> huzur oranı!</div>
+      <div class="ai-meta" id="aiMetaRow">
+        <div class="ai-chip chip-green">
+          <svg class="chip-ico" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 7-7"/><path d="M14 8h7v7"/></svg>
+          <span data-t="aiConf">AI Güven:</span> <b id="aiConfMap">94%</b>
+        </div>
+        <div class="ai-chip chip-yellow">
+          <svg class="chip-ico" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-2 7 8-11h-6z"/></svg>
+          <span data-t="liveData">Canlı Veri</span>
+        </div>
+        <!-- Yol tarifi butonu buraya dinamik ekleniyor -->
+      </div>
+    </div>
+
+    <div class="card card-score">
+      <div class="score-head">
+        <div>
+          <div class="score-title" data-t="instScore">Anlık ChillScore</div>
+          <div class="score-sub" data-t="instScoreSub">Çevrendeki genel sakinlik</div>
+        </div>
+        <button class="mic-btn" onclick="startVoiceSearch()" title="Sesli ara">🎤</button>
+      </div>
+      <div class="score-row">
+        <div class="score-num"><span id="scoreNow">66</span><span class="of">/100</span></div>
+        <div class="score-level" id="scoreLevel">İyi</div>
+      </div>
+      <div class="score-bar"><div id="scoreFill" class="score-fill" style="width:66%"></div></div>
+    </div>
+    <div class="section-title" id="nearbyTitle" data-t="nearby">Yakındaki ChillSpots</div>
+    <div id="nearCards" class="near-cards"></div>
+  </div>
+
+  <!-- ===== FUTURE CHILL ===== -->
+  <div class="page" id="futurePage">
+    <div class="fc-badge">⏲️ <span data-t="futureChill">Future Chill</span> <span data-t="predictions">Tahminleri</span></div>
+
+    <div class="fc-card">
+      <div class="fc-title" data-t="timePicker">Zaman Seçici</div>
+      <div class="fc-scale"><span id="nowLbl" data-t="now">Şimdi</span><span id="plus6Lbl" data-t="plus6">+6 saat</span></div>
+      <div class="fc-track">
+        <input id="fcRange" class="fc-range" type="range" min="0" max="6" value="2" step="1" oninput="updateFutureUI()">
+      </div>
+      <div class="fc-now" id="fcNowText">2 saat sonra</div>
+      <div class="fc-window" id="fcWindowText">18:00 - 20:00</div>
+      <div class="fc-window" id="fcCity" style="margin-top:6px">Bölge: -</div>
+    </div>
+
+    <div class="section-title" id="predsTitle" data-t="aiPreds">AI Tahminleri</div>
+    <div class="pred-list" id="predList"></div>
+
+    <div class="week-card">
+      <div class="week-title" id="weeklyTitle" data-t="weeklyPattern">Haftalık Sakinlik Oranı</div>
+      <div class="week-bars" id="weekBars"></div>
+    </div>
+  </div>
+
+  <!-- ===== PROFİL ===== -->
+  <div class="page" id="profilePage">
+    <div class="profile-card">
+      <div style="display:flex; gap:12px; align-items:center">
+        <div style="width:60px;height:60px;border-radius:18px;background:#eef2ff;display:grid;place-items:center;font-size:28px">👤</div>
+        <div>
+          <div style="font-weight:500" id="profileName">Kullanıcı</div>
+          <div class="score-sub">ChillSpot AI Premium</div>
+        </div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="val" id="st1">0</div><div class="score-sub" data-t="discovered">Keşfedilen Yer</div></div>
+      <div class="stat"><div class="val" id="st2">0%</div><div class="score-sub" data-t="avgPeace">Ortalama Huzur</div></div>
+      <div class="stat"><div class="val" id="st3">0</div><div class="score-sub" data-t="hoursPeace">Saat Huzur</div></div>
+      <div class="stat"><div class="val" id="st4">0</div><div class="score-sub" data-t="streak">Günlük Seri</div></div>
+    </div>
+    <div class="profile-card" id="visitListCard" style="display:none">
+      <div style="font-weight:500;margin-bottom:8px" data-t="visitHistory">Ziyaret Geçmişim</div>
+      <div id="visitList" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+    <div class="profile-card">
+      <div class="toggle"><span data-t="smartRecs">Akıllı Öneriler</span><div class="switch active" onclick="this.classList.toggle('active')"><div class="knob"></div></div></div>
+      <div class="toggle"><span data-t="moodAnalysis">Ruh Hali Analizi</span><div class="switch active" onclick="this.classList.toggle('active')"><div class="knob"></div></div></div>
+      <div class="toggle"><span data-t="locNotifs">Konum Bildirimleri</span><div class="switch" onclick="this.classList.toggle('active')"><div class="knob"></div></div></div>
+    </div>
+  </div>
+
+  <!-- Bottom NAV -->
+  <div class="nav">
+    <div class="nav-wrap">
+      <div class="it" id="nav-map" onclick="switchPage('mapPage',this)">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s6-5.1 6-10a6 6 0 1 0-12 0c0 4.9 6 10 6 10"/><circle cx="12" cy="11" r="2.5"/></svg></div><div class="lbl" data-t="tabMap">Harita</div>
+      </div>
+      <div class="it active" id="nav-ai" onclick="switchPage('aiPage',this)">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 6l1.5 3.5L17 11l-3.5 1.5L12 16l-1.5-3.5L7 11l3.5-1.5L12 6z"/><circle cx="12" cy="12" r="0.01"/></svg></div><div class="lbl" data-t="tabAI">AI Asistan</div>
+      </div>
+      <div class="it" id="nav-future" onclick="switchPage('futurePage',this)">
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="M12 9v4l3 2"/></svg></div><div class="lbl" data-t="tabFuture">Future Chill</div>
+      </div>
+      <div class="it" id="nav-prof" onclick="switchPage('profilePage',this)">
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="10" r="3.5"/><path d="M4 20c2-3 6-4 8-4s6 1 8 4"/></svg></div><div class="lbl" data-t="tabProfile">Profil</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- === SETTINGS SHEET === -->
+<div id="settingsOverlay" class="overlay" aria-hidden="true">
+  <div class="sheet">
+    <button class="close" onclick="toggleSettings(false)">✖</button>
+    <h3 data-t="settings">Ayarlar</h3>
+    <div style="font-size:13px;opacity:.8;margin-bottom:6px" data-t="chooseLang">Dil Seçin</div>
+    <div class="lang-list">
+      <button id="lang-tr" onclick="setLang('tr')">Türkçe</button>
+      <button id="lang-en" onclick="setLang('en')">English</button>
+      <button id="lang-ar" onclick="setLang('ar')">العربية</button>
+    </div>
+    <button class="logout" onclick="logout()" data-t="logout">Çıkış Yap</button>
+  </div>
+</div>
+
+<!-- === AUTH OVERLAY === -->
+<div id="authOverlay" class="auth-overlay" role="dialog" aria-modal="true">
+  <div class="auth-card">
+    <div class="auth-glow"></div>
+    <div class="auth-logo">⚡</div>
+    <div class="auth-title" data-t="welcomeTitle">ChillSpot AI’e Hoş Geldin</div>
+    <div class="auth-sub" id="authSub" data-t="authSub">Devam etmek için kayıt ol ya da giriş yap</div>
+
+    <div id="nameWrap">
+      <div class="auth-label" data-t="fullName">TAM ADINIZ</div>
+      <input class="auth-input" id="authName" placeholder="Adınızı ve soyadınızı yazın" autocomplete="name">
+    </div>
+
+    <div class="auth-label" data-t="email">E-POSTA ADRESİ</div>
+    <input class="auth-input" id="authEmail" placeholder="ornek@email.com" type="email" autocomplete="email">
+
+    <div class="auth-label" data-t="password">GÜVENLİ ŞİFRE</div>
+    <div class="auth-row">
+      <input class="auth-input" id="authPass" placeholder="En az 8 karakter, güçlü şifre" type="password" autocomplete="current-password">
+      <button class="auth-eye" id="togglePass" type="button" onclick="togglePassView()">Göster</button>
+    </div>
+
+    <div class="auth-actions" id="termsWrap">
+      <label class="auth-check"><input type="checkbox" id="authTerms"> <span data-t="terms">Kullanım Koşulları ve Gizlilik Politikası’nı okudum ve kabul ediyorum.</span></label>
+    </div>
+
+    <button class="auth-btn" id="authSubmit" onclick="completeAuth()" data-t="createAcc">Hesabımı Oluştur</button>
+    <div class="auth-link" id="authToggle" onclick="toggleAuthMode()">Zaten bir hesabın var mı? <u data-t="login">Giriş Yap</u></div>
+    <div class="auth-muted" onclick="forgotMode()" data-t="forgot">Şifremi unuttum</div>
+  </div>
+</div>
+
+<script>
+/* =================== i18n =================== */
+const I18N = {
+  tr:{
+    brandName:"ChillSpot AI", tagline:"Yapay zeka destekli huzur rehberi",
+    search:"Huzurlu bir yer ara…",
+    aiActive:"🧠 AI Asistan Aktif", welcome:"Merhaba! Bugün nasıl hissediyorsun? Sana özel huzurlu mekânlar önerebilirim. 🌿",
+    mood_tired:"😴 Yorgun", mood_stress:"😤 Stresli", mood_focus:"🎯 Odaklanmak istiyorum", mood_social:"☕ Sosyalleşmek",
+    mood_date:"❤️ Randevu", mood_outdoor:"🌤️ Açık Alan",
+    insights:"AI İçgörüleri", futureChill:"Future Chill", futureDesc:"Gelecek tahminleri", aiAnaliz:"AI Analiz", aiAnalizDesc:"Kişisel rapor",
+    aiConf:"AI Güven:", liveData:"Canlı Veri", instScore:"Anlık ChillScore", instScoreSub:"Çevrendeki genel sakinlik", nearby:"Yakındaki ChillSpots",
+    predictions:"Tahminleri", timePicker:"Zaman Seçici", now:"Şimdi", plus6:"+6 saat", aiPreds:"AI Tahminleri", weeklyPattern:"Haftalık Sakinlik Oranı",
+    discovered:"Keşfedilen Yer", avgPeace:"Ortalama Huzur", hoursPeace:"Saat Huzur", streak:"Günlük Seri",
+    visitHistory:"Ziyaret Geçmişim", smartRecs:"Akıllı Öneriler", moodAnalysis:"Ruh Hali Analizi", locNotifs:"Konum Bildirimleri",
+    tabMap:"Harita", tabAI:"AI Asistan", tabFuture:"Future Chill", tabProfile:"Profil",
+    settings:"Ayarlar", chooseLang:"Dil Seçin", logout:"Çıkış Yap",
+    welcomeTitle:"ChillSpot AI’e Hoş Geldin", authSub:"Devam etmek için kayıt ol ya da giriş yap",
+    fullName:"TAM ADINIZ", email:"E-POSTA ADRESİ", password:"GÜVENLİ ŞİFRE", terms:"Kullanım Koşulları ve Gizlilik Politikası’nı okudum ve kabul ediyorum.",
+    createAcc:"Hesabımı Oluştur", login:"Giriş Yap", signup:"Kayıt Ol", forgot:"Şifremi unuttum",
+    resetTitle:"Şifre Sıfırlama", resetBtn:"Şifreyi Güncelle", backLogin:"Girişe dön",
+    route:"Yol Tarifi", save:"Kaydet", valueFP:"F/P"
+  },
+  en:{
+    brandName:"ChillSpot AI", tagline:"AI-powered calm guide",
+    search:"Search a peaceful place…",
+    aiActive:"🧠 AI Assistant Active", welcome:"Hi! How do you feel today? I can suggest calm places for you. 🌿",
+    mood_tired:"😴 Tired", mood_stress:"😤 Stressed", mood_focus:"🎯 I want to focus", mood_social:"☕ Socialize",
+    mood_date:"❤️ Date", mood_outdoor:"🌤️ Outdoors",
+    insights:"AI Insights", futureChill:"Future Chill", futureDesc:"Forecasts", aiAnaliz:"AI Analysis", aiAnalizDesc:"Personal report",
+    aiConf:"AI Confidence:", liveData:"Live Data", instScore:"Instant ChillScore", instScoreSub:"Ambient calmness around you", nearby:"Nearby ChillSpots",
+    predictions:"Forecasts", timePicker:"Time Picker", now:"Now", plus6:"+6 hours", aiPreds:"AI Predictions", weeklyPattern:"Weekly Pattern",
+    discovered:"Discovered Places", avgPeace:"Average Calm", hoursPeace:"Hours Calm", streak:"Daily Streak",
+    visitHistory:"Visit History", smartRecs:"Smart Suggestions", moodAnalysis:"Mood Analysis", locNotifs:"Location Notifications",
+    tabMap:"Map", tabAI:"AI Assistant", tabFuture:"Future Chill", tabProfile:"Profile",
+    settings:"Settings", chooseLang:"Choose Language", logout:"Log out",
+    welcomeTitle:"Welcome to ChillSpot AI", authSub:"Sign up or log in to continue",
+    fullName:"FULL NAME", email:"EMAIL", password:"SECURE PASSWORD", terms:"I read and accept the Terms and Privacy Policy.",
+    createAcc:"Create Account", login:"Log in", signup:"Sign up", forgot:"Forgot password?",
+    resetTitle:"Password Reset", resetBtn:"Update Password", backLogin:"Back to Log in",
+    route:"Directions", save:"Save", valueFP:"Value"
+  },
+  ar:{
+    brandName:"تشيل سبوت AI", tagline:"دليل الهدوء المدعوم بالذكاء الاصطناعي",
+    search:"ابحث عن مكان هادئ…",
+    aiActive:"🧠 المساعد مفعل", welcome:"مرحبًا! كيف تشعر اليوم؟ أستطيع اقتراح أماكن هادئة لك. 🌿",
+    mood_tired:"😴 متعب", mood_stress:"😤 متوتر", mood_focus:"🎯 أريد التركيز", mood_social:"☕ للتواصل",
+    mood_date:"❤️ موعد رومانسي", mood_outdoor:"🌤️ في الهواء الطلق",
+    insights:"رؤى الذكاء الاصطناعي", futureChill:"فيوتشر تشيل", futureDesc:"توقعات", aiAnaliz:"تحليل AI", aiAnalizDesc:"تقرير شخصي",
+    aiConf:"ثقة AI:", liveData:"بيانات مباشرة", instScore:"درجة الهدوء الآن", instScoreSub:"هدوء البيئة من حولك", nearby:"الأماكن القريبة",
+    predictions:"توقعات", timePicker:"اختيار الوقت", now:"الآن", plus6:"+٦ ساعات", aiPreds:"تنبؤات الذكاء الاصطناعي", weeklyPattern:"نمط أسبوعي",
+    discovered:"أماكن مكتشفة", avgPeace:"متوسط الهدوء", hoursPeace:"ساعات هدوء", streak:"سلسلة يومية",
+    visitHistory:"سجل الزيارات", smartRecs:"اقتراحات ذكية", moodAnalysis:"تحليل الحالة", locNotifs:"إشعارات الموقع",
+    tabMap:"الخريطة", tabAI:"المساعد", tabFuture:"فيوتشر", tabProfile:"الملف",
+    settings:"الإعدادات", chooseLang:"اختر اللغة", logout:"تسجيل الخروج",
+    welcomeTitle:"أهلًا بك في تشيل سبوت AI", authSub:"سجل حسابًا أو سجّل دخولك للمتابعة",
+    fullName:"الاسم الكامل", email:"البريد الإلكتروني", password:"كلمة مرور آمنة", terms:"أوافق على الشروط وسياسة الخصوصية.",
+    createAcc:"إنشاء حساب", login:"تسجيل الدخول", signup:"إنشاء حساب", forgot:"نسيت كلمة المرور؟",
+    resetTitle:"استعادة كلمة المرور", resetBtn:"تحديث كلمة المرور", backLogin:"عودة لتسجيل الدخول",
+    route:"الطريق", save:"حفظ", valueFP:"القيمة"
+  }
+};
+function applyLangStrings(){
+  const lang = localStorage.getItem('chillspot_lang') || 'tr';
+  const T = I18N[lang] || I18N.tr;
+  document.querySelectorAll('[data-t]').forEach(el=>{
+    const k = el.getAttribute('data-t'); if (T[k]) el.textContent = T[k];
+  });
+  document.querySelectorAll('[data-ph="search"]').forEach(el=> el.placeholder = T.search);
+  ['tr','en','ar'].forEach(l=>{
+    const b = document.getElementById('lang-'+l); if(b) b.classList.toggle('active', l===lang);
+  });
+  document.documentElement.lang = lang;
+}
+function setLang(l){ localStorage.setItem('chillspot_lang', l); applyLangStrings(); }
+
+/* =================== Helpers =================== */
+function notify(m){ console.log(m); }
+function switchPage(pageId, navElement){
+  if ('vibrate' in navigator) { navigator.vibrate(5); }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pageEl = document.getElementById(pageId);
+  if (pageEl) { pageEl.classList.add('active'); }
+  document.querySelectorAll('.nav .it').forEach(i=>i.classList.remove('active'));
+  if (navElement) navElement.classList.add('active');
+  if (pageId==='mapPage' && window.CS) window.CS.ensureMap();
+}
+function toggleSettings(show){ document.getElementById('settingsOverlay').classList.toggle('show', show!==false); }
+document.getElementById('settingsBtn').addEventListener('click', ()=>toggleSettings(true));
+
+/* Debounce */
+function debounce(fn, wait=300){
+  let t; return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), wait); };
+}
+
+/* ================== Search (yazı + ses) ================== */
+const searchInput = document.getElementById('searchInput');
+const liveSearch = debounce(async (q)=>{ if (!window.CS) return; await smartSearch(q,false); }, 350);
+searchInput.addEventListener('input', e=> liveSearch(e.target.value.trim()));
+searchInput.addEventListener('keydown', async (e)=>{
+  if(e.key==='Enter'){ await smartSearch(e.target.value.trim(), true); switchPage('mapPage', document.getElementById('nav-map')); }
+});
+function startVoiceSearch(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ alert('Tarayıcı ses tanımayı desteklemiyor.'); return; }
+  const lang = localStorage.getItem('chillspot_lang')||'tr';
+  const rec = new SR(); rec.lang=(lang==='en'?'en-US':lang==='ar'?'ar-SA':'tr-TR'); rec.interimResults=false; rec.maxAlternatives=1;
+  rec.onresult = async (e)=>{
+    const q = e.results[0][0].transcript || '';
+    searchInput.value = q;
+    await smartSearch(q, true);
+    switchPage('mapPage', document.getElementById('nav-map'));
+  };
+  rec.onerror = (e)=> console.warn('speech error', e.error);
+  rec.start();
+}
+/* Sorguyu kategoriye çevirebilen akıllı arama */
+function matchCategoryByQuery(q){
+  if(!q) return '';
+  const s=q.toLowerCase();
+  const cafeKW = ['kafe','kahve','cafe','cafè','coffee']; 
+  const libKW  = ['kütüphane','library','study'];
+  const parkKW = ['park','açık alan','outdoor'];
+  const restKW = ['restoran','restaurant','lokanta','yemek','dinner','date'];
+  if(cafeKW.some(x=>s.includes(x))) return 'cafe';
+  if(libKW.some(x=>s.includes(x)))  return 'library';
+  if(parkKW.some(x=>s.includes(x))) return 'park';
+  if(restKW.some(x=>s.includes(x))) return 'restaurant';
+  return '';
+}
+async function smartSearch(q, centerIfFound){
+  if(!window.CS) return;
+  const cat = matchCategoryByQuery(q);
+  if(cat){ await CS.search({text:'', cat}, {centerIfFound:false}); }
+  else   { await CS.search({text:q, cat:''}, {centerIfFound}); }
+}
+
+/* =================== AI Assistant =================== */
+let CURRENT_MOOD = null;
+function gDistMeters(a,b,c,d){ const R=6371000, toRad=x=>x*Math.PI/180; const dLat=toRad(c-a), dLon=toRad(d-b); const s1=Math.sin(dLat/2), s2=Math.sin(dLon/2); const A=s1*s1+Math.cos(toRad(a))*Math.cos(toRad(c))*s2*s2; return 2*R*Math.asin(Math.sqrt(A)); }
+function gFmtDist(m){ return m<1000 ? `${Math.round(m)}m` : `${(m/1000).toFixed(1)}km`; }
+function nearestByCategory(cat, count=3){
+  try{
+    const feats = (window.CS && CS.getPOIs) ? CS.getPOIs() : [];
+    if(!feats.length) return [];
+    const c = (CS.getCenter && CS.getCenter()) || [41.0082,28.9784];
+    return feats
+      .filter(f => (f.properties?.category||'') === cat)
+      .map(f => ({name:f.properties.name, lat:f.properties.lat, lon:f.properties.lon, d:gDistMeters(c[0],c[1], f.properties.lat, f.properties.lon)}))
+      .sort((a,b)=>a.d-b.d)
+      .slice(0,count);
+  }catch{ return []; }
+}
+function setMood(btn, mood){
+  document.querySelectorAll('#moodGrid .mood').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active'); CURRENT_MOOD = mood;
+  if (window.CS && CS.ensureMap) CS.ensureMap();
+  aiUpdate();
+  const welcome = document.getElementById('aiWelcome');
+  const prefCat = ({tired:'park', stressed:'library', focused:'library', social:'cafe', date:'restaurant', outdoor:'park'})[mood] || 'park';
+  const list = nearestByCategory(prefCat, 3);
+  if(list.length){
+    const line = list.map(x=>`<b>${x.name}</b> (${gFmtDist(x.d)})`).join(', ');
+    const moodText = ({tired:'Yorgun', stressed:'Stresli', focused:'Odaklanmak', social:'Sosyalleşmek', date:'Randevu', outdoor:'Açık alan'})[mood] || 'Rahatlamak';
+    welcome.innerHTML = `${moodText} hissi için yakındaki öneriler: ${line}. 🌿`;
+  }else{
+    welcome.textContent = "Yakında uygun yer bulunamadı. Haritayı biraz yakınlaştırmayı deneyebilirsin.";
+  }
+}
+function aiUpdate(){
+  const now = new Date(), h = now.getHours(), dow = now.getDay();
+  const dens = (window.FUT && FUT.density) ? FUT.density : {cafe:40,library:12,park:20};
+  const dayNames = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+  const quietSlots = ["10:00–12:00","14:00–16:00","14:00–16:00","14:00–16:00","14:00–16:00", h<18?"11:00–13:00":"19:00–21:00","11:00–13:00"];
+  const quietText = `AI Tahmin: Bu hafta ${dayNames[(dow+1)%7]} ${quietSlots[(dow+1)%7]} arası en sessiz saatler.`;
+  const catBest = (()=>{ const g = (dens.library + dens.park); if (CURRENT_MOOD === 'focused') return 'Kütüphaneler'; if (CURRENT_MOOD === 'tired') return 'Parklar'; if (CURRENT_MOOD === 'social') return 'Kafeler'; if (CURRENT_MOOD==='date') return 'Restoranlar'; return g>=dens.cafe?'Kütüphaneler':'Kafeler';})();
+  const personalText = `Kişisel Öneri: Profiline göre <b>${catBest}</b> %23 daha uygun görünüyor.`;
+  const nightBonus = (h >= 22 || h <= 6) ? 45 : 28;
+  const trendText  = `Trend Analizi: Şehir ${h>=22?'şu an':'22:00\'den sonra'} ~%${nightBonus} daha huzurlu.`;
+  const liveText   = (()=>{ const m = now.getMinutes(); if (m % 5 < 2) return "Canlı Veri: Yağış ihtimali ↑ — +%15 sessizlik."; if (h>=17 && h<=19) return "Canlı Veri: İş çıkışı artıyor — kalabalık +%10."; return "Canlı Veri: Gürültü seviyesi stabil."; })();
+  const box = document.getElementById('insightsList');
+  box.innerHTML = [
+    ["🧭", quietText],["✨", personalText],["📈", trendText],["⚡", liveText]
+  ].map(([ico,txt])=>`<div class="ins-card"><div class="ins-ico">${ico}</div><div class="ins-body">${txt}</div></div>`).join('');
+}
+setInterval(aiUpdate, 60_000);
+
+/* ================== Future Chill / Skor ================== */
+let FUT = {region:{name:'-'}, density:{cafe:0,library:0,park:0}, baseNow:87};
+function baseScoreFromCtx(d){ const u=Math.min(1,d.cafe/80), g=Math.min(1,(d.park+d.library)/80); let b=82-Math.round(u*10)+Math.round(g*8);
+  const h=new Date().getHours(), dow=new Date().getDay();
+  if(h>=7&&h<=9) b-=4; if(h>=12&&h<=13) b+=3; if(h>=17&&h<=19) b-=6; if(h>=22||h<=1) b+=(g>u?2:-3); if(dow===0) b+=3;
+  return Math.max(50,Math.min(97,b));
+}
+function deltaForHours(hours,d){const f=new Date(Date.now()+hours*3600e3),h=f.getHours(),dow=f.getDay();const u=Math.min(1,d.cafe/80),g=Math.min(1,(d.park+d.library)/80);
+  let dl=0; if(h>=7&&h<=9) dl-=6; if(h>=12&&h<=13) dl+=4; if(h>=17&&h<=19) dl-=8; if(h>=21&&h<=23) dl+=(g>u?3:-2); if(dow===6) dl+=2; dl+=Math.round((g-u)*6); if(dl>25)dl=25;if(dl<-15)dl=-15; return dl;
+}
+function categoryForHour(hour){
+  if(CURRENT_MOOD==='date') return 'restaurant';
+  if(CURRENT_MOOD==='outdoor') return 'park';
+  if(hour>=7 && hour<=10)  return 'park';
+  if(hour>=11 && hour<=18) return 'library';
+  if(hour>=19 && hour<=21) return 'cafe';
+  if(hour>=22 || hour<=5)  return 'park';
+  return 'library';
+}
+function recommendationForHoursAhead(h){
+  const target = new Date(Date.now()+h*3600e3).getHours();
+  const cat = categoryForHour(target);
+  const list = nearestByCategory(cat, 2);
+  if(list.length===0){
+    const any = (CS.getPOIs?CS.getPOIs():[]).slice(0,1).map(f=>({name:f.properties.name, lat:f.properties.lat, lon:f.properties.lon, d:gDistMeters(...CS.getCenter(), f.properties.lat,f.properties.lon)}));
+    return {cat, text: any[0]? `${any[0].name} (${gFmtDist(any[0].d)})` : 'Yakında seçenek bulunamadı'};
+  }
+  const line = list.map(x=>`${x.name} (${gFmtDist(x.d)})`).join(', ');
+  return {cat, text: line};
+}
+function renderPreds(){
+  const items = [
+    {h:2, desc:'İş çıkışı saati bitti'},
+    {h:4, desc:'Akşam yemeği dönemi'},
+    {h:6, desc:'Gece yaşamı başlıyor'}
+  ];
+  const host = document.getElementById('predList');
+  host.innerHTML = items.map(it=>{
+    const delta = deltaForHours(it.h, FUT.density);
+    const rec = recommendationForHoursAhead(it.h);
+    const live = (()=>{ const m=new Date().getMinutes(); return (m%10<3)?'⚡ Canlı Veri: Yağış +%15 sessizlik':'⚡ Canlı Veri: Trafik normal';})();
+    return `
+      <div class="pred">
+        <div class="pred-left">
+          <div class="pred-title">${it.h} saat sonra</div>
+          <div class="pred-sub">${it.desc}</div>
+          <div class="pred-tip">Öneri: ${rec.text}</div>
+          <div class="pred-sub">${live}</div>
+        </div>
+        <div class="pred-delta ${delta>=0?'pos':'neg'}">${delta>=0?'+':''}${delta}%</div>
+      </div>`;
+  }).join('');
+}
+function renderWeekly(base){
+  const days = ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'];
+  const u=Math.min(1,FUT.density.cafe/80), g=Math.min(1,(FUT.density.park+FUT.density.library)/80), bias=Math.round((g-u)*6);
+  const vals=[0,1,2,3,4,5,6].map(i=>{let v=base-4;if(i===6)v+=3;if(i===4)v+=4+bias;if(i===5)v+=6+bias;return Math.max(60,Math.min(98,v));});
+  const host = document.getElementById('weekBars');
+  host.innerHTML = vals.map((v,i)=>`
+    <div style="display:flex;flex-direction:column;align-items:center;width:36px">
+      <div class="week-bar" style="height:${60+(v-60)}px"></div>
+      <div class="week-num">${v}</div>
+      <div class="week-day">${days[i]}</div>
+    </div>`).join('');
+}
+function updateFutureUI(){
+  const r = document.getElementById('fcRange'); if(!r) return;
+  const h = +r.value;
+  const now = new Date(); const s = new Date(now.getTime()+h*3600e3); const e = new Date(s.getTime()+2*3600e3);
+  const fmt = d=> d.toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit',hour12:false});
+  document.getElementById('fcNowText').textContent = h===0 ? "Şimdi" : `${h} saat sonra`;
+  document.getElementById('fcWindowText').textContent = `${fmt(s)} - ${fmt(e)}`;
+  document.getElementById('fcCity').textContent = `Bölge: ${FUT.region.name||'-'}`;
+  FUT.baseNow = baseScoreFromCtx(FUT.density);
+  renderPreds(); renderWeekly(FUT.baseNow);
+}
+
+/* ============ MAP + DATA (MapLibre GL) — CS Namespace ============ */
+(function () {
+  if (window.CS) return;
+  const STYLE_URLS = {
+    light: "https://basemaps.cartocdn.com/gl/positron-gl-style/style.json",
+    dark:  "https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json",
+    sat:   "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json"
+  };
+  let csMap, csGeolocateCtrl;
+  let CS_CENTER = { lat: 41.0082, lon: 28.9784 };
+  let CS_LAST_GEOJSON = { type: 'FeatureCollection', features: [] };
+  let CS_LAST_FIX = null;
+  let CS_SEARCH_TERM = '';
+  let CS_CATEGORY_FILTER = '';
+  const POI_SRC = 'pois';
+
+  function ensureMap(){
+    if (csMap) { csMap.resize(); return; }
+    csMap = new maplibregl.Map({
+      container: 'mapCanvas', style: STYLE_URLS.light,
+      center: [CS_CENTER.lon, CS_CENTER.lat], zoom: 13
+    });
+    csMap.addControl(new maplibregl.NavigationControl(), 'top-right');
+    csGeolocateCtrl = new maplibregl.GeolocateControl({
+      positionOptions: { enableHighAccuracy: true },
+      trackUserLocation: true, showUserHeading: true
+    });
+    csMap.addControl(csGeolocateCtrl,'top-right');
+
+    csMap.on('load', async ()=>{ installPoiLayers(); await refreshPlaces(); updateFutureFromMapCenter(); });
+    csMap.on('moveend', ()=>{ const c = csMap.getCenter(); CS_CENTER = {lat:c.lat, lon:c.lng}; refreshPlaces(); updateFutureFromMapCenter(); });
+    csGeolocateCtrl.on('geolocate',(pos)=>{ CS_LAST_FIX = {lat:pos.coords.latitude, lon:pos.coords.longitude}; csMap.easeTo({center:[CS_LAST_FIX.lon,CS_LAST_FIX.lat], zoom:14}); });
+  }
+  function setMapStyle(mode){
+    if(!csMap) return;
+    const s = STYLE_URLS[mode] || STYLE_URLS.light;
+    const c = csMap.getCenter(), z = csMap.getZoom();
+    csMap.setStyle(s);
+    csMap.once('styledata', ()=>{ installPoiLayers(); if (csMap.getSource(POI_SRC)) csMap.getSource(POI_SRC).setData(CS_LAST_GEOJSON); csMap.jumpTo({center:c, zoom:z}); });
+  }
+  function installPoiLayers(){
+    if (csMap.getSource(POI_SRC)) return;
+    csMap.addSource(POI_SRC,{ type:'geojson', data:CS_LAST_GEOJSON, cluster:true, clusterRadius:50, clusterMaxZoom:14 });
+    csMap.addLayer({
+      id:'clusters', type:'circle', source:POI_SRC, filter:['has','point_count'],
+      paint:{ 'circle-color':['step',['get','point_count'],'#62e2ff',10,'#43c6db',30,'#2fa2bf',50,'#1c7f9f'],
+              'circle-radius':['step',['get','point_count'],16,10,20,30,26,50,32],
+              'circle-stroke-width':1.2,'circle-stroke-color':'#0b1320' }
+    });
+    csMap.addLayer({ id:'cluster-count', type:'symbol', source:POI_SRC, filter:['has','point_count'],
+      layout:{'text-field':['get','point_count_abbreviated'],'text-size':12}, paint:{'text-color':'#002333'} });
+    csMap.addLayer({ id:'unclustered', type:'circle', source:POI_SRC, filter:['!', ['has','point_count']],
+      paint:{ 'circle-color':['match',['get','category'],'cafe','#ffc857','library','#24d39a','park','#8bf3ff','restaurant','#fb7185','#e6f0ff'],
+             'circle-radius':8,'circle-stroke-width':1.2,'circle-stroke-color':'#0b1320' } });
+    csMap.on('click','unclustered',(e)=>{
+      const f = e.features[0]; const p=f.properties||{}; const coords=f.geometry.coordinates;
+      new maplibregl.Popup().setLngLat(coords).setHTML(
+        `<div style="font-weight:500">${p.name||'POI'}</div><div style="font-size:12px;opacity:.8">${p.category||'-'}</div>`
+      ).addTo(csMap);
+    });
+    csMap.on('click','clusters',async (e)=>{ const f = csMap.queryRenderedFeatures(e.point,{layers:['clusters']}); const id=f[0].properties.cluster_id; const z = await csMap.getSource(POI_SRC).getClusterExpansionZoom(id); csMap.easeTo({center:f[0].geometry.coordinates, zoom:z}); });
+  }
+  function useMyLocation(){ if(csGeolocateCtrl) csGeolocateCtrl.trigger(); }
+
+  async function refreshPlaces(){
+    const around = 1800, {lat, lon} = CS_CENTER;
+    const blocks = [
+      `node["amenity"="library"](around:${around},${lat},${lon});`,
+      `node["amenity"="cafe"](around:${around},${lat},${lon});`,
+      `node["amenity"="restaurant"](around:${around},${lat},${lon});`,
+      `node["leisure"="park"](around:${around},${lat},${lon});`
+    ].join('');
+    const query = `[out:json][timeout:25];(${blocks});out body;`;
+    let json;
+    try{
+      const res = await fetch('https://overpass-api.de/api/interpreter',{ method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8'}, body:'data='+encodeURIComponent(query) });
+      json = await res.json();
+    }catch(e){ console.error(e); return; }
+
+    const feats=[];
+    (json.elements||[]).forEach(e=>{
+      if(typeof e.lat!=='number'||typeof e.lon!=='number') return;
+      const cat = e.tags?.amenity || e.tags?.leisure || 'poi';
+      const name = e.tags?.name || (cat==='cafe'?'Cafe':cat==='library'?'Kütüphane':cat==='restaurant'?'Restoran':cat==='park'?'Park':'POI');
+      if (CS_CATEGORY_FILTER && cat!==CS_CATEGORY_FILTER) return;
+      if (CS_SEARCH_TERM && !name.toLowerCase().includes(CS_SEARCH_TERM.toLowerCase())) return;
+      feats.push({ type:'Feature', properties:{ name, category: cat, lat:e.lat, lon:e.lon }, geometry:{ type:'Point', coordinates:[e.lon,e.lat] } });
+    });
+    CS_LAST_GEOJSON = {type:'FeatureCollection', features:feats};
+    if(csMap?.getSource(POI_SRC)) csMap.getSource(POI_SRC).setData(CS_LAST_GEOJSON);
+
+    renderNearbyCards(feats);
+    updateScoreAndRecommendation(feats);
+  }
+
+  function distMeters(a,b,c,d){
+    const R=6371000, toRad=x=>x*Math.PI/180; const dLat=toRad(c-a), dLon=toRad(d-b);
+    const s1=Math.sin(dLat/2), s2=Math.sin(dLon/2);
+    const A=s1*s1+Math.cos(toRad(a))*Math.cos(toRad(c))*s2*s2;
+    return 2*R*Math.asin(Math.sqrt(A));
+  }
+  function fmtDist(m){ return m<1000 ? `${Math.round(m)}m` : `${(m/1000).toFixed(1)}km`; }
+  function baseEnvScore(){
+    const d = window.FUT?.density || {cafe:40,library:12,park:20};
+    let b = 82 - Math.min(10, d.cafe/8) + Math.min(8,(d.park+d.library)/10);
+    const h = new Date().getHours();
+    if(h>=7&&h<=9) b-=4; if(h>=12&&h<=13) b+=3; if(h>=17&&h<=19) b-=6; if(h>=22||h<=1) b+=2;
+    return Math.max(50, Math.min(97, Math.round(b)));
+  }
+  function catBias(cat){ if(cat==='library') return +6; if(cat==='park') return +3; if(cat==='cafe') return -2; if(cat==='restaurant') return -1; return 0; }
+  function scoreForPOI(cat){ return Math.max(50, Math.min(99, baseEnvScore()+catBias(cat))); }
+  function levelText(v){ return v>=85?'Harika': v>=70?'İyi': v>=55?'Orta':'Yoğun'; }
+  function futureDelta(cat){
+    const h=new Date().getHours(); let d=0;
+    if(cat==='cafe'&&(h>=17&&h<=20)) d=-2;
+    if(cat==='park'&&(h>=7&&h<=10))  d=+5;
+    if(cat==='park'&&(h>=21||h<=1))  d=+3;
+    if(cat==='library'&&(h>=10&&h<=18)) d=+2;
+    if(cat==='restaurant'&&(h>=18&&h<=21)) d=-3;
+    return d;
+  }
+  /* F/P (Value) — skor ve mesafeye göre pratik değerlendirme (1-5) */
+  function valueFP(cat, dist, s){
+    const distPenalty = Math.min(15, dist/120); // 120m başına ~1 puan
+    const catBonus = (cat==='restaurant'||cat==='cafe') ? 3 : 0;
+    const val = Math.max(0, Math.min(100, s - distPenalty + catBonus));
+    const stars = Math.max(1, Math.min(5, Math.round(val/20)));
+    const label = ['Zayıf','Orta','İyi','Çok iyi','Mükemmel'][stars-1];
+    return {stars, label};
+  }
+
+  function renderNearbyCards(feats){
+    const center = CS_LAST_FIX ? [CS_LAST_FIX.lat,CS_LAST_FIX.lon] : [CS_CENTER.lat,CS_CENTER.lon];
+    const items = feats.map(f=>({ ...f, _dist:distMeters(center[0],center[1], f.properties.lat, f.properties.lon)})).sort((a,b)=>a._dist-b._dist).slice(0,6);
+
+    const host = document.getElementById('nearCards'); if(!host) return;
+    const T = I18N[localStorage.getItem('chillspot_lang')||'tr'];
+    host.innerHTML = items.map(it=>{
+      const {name,category,lat,lon} = it.properties;
+      const s = scoreForPOI(category), dlt = futureDelta(category);
+      const dstr = dlt>0? `+${dlt}%` : dlt===0? 'Stabil' : `${dlt}%`;
+      const fp = valueFP(category, it._dist, s);
+      return `
+        <div class="near-card">
+          <div class="near-left">
+            <div class="near-title">${name}</div>
+            <div class="meta-row">
+              <span>${fmtDist(it._dist)}</span>
+              <span class="badge">${category==='library'?'Kütüphane':category==='cafe'?'Kafe':category==='park'?'Park':category==='restaurant'?'Restoran':'POI'}</span>
+              <span class="future">Future: ${dstr} <span style="opacity:.7">(30dk)</span></span>
+              <span class="badge">${T.valueFP}: ${'★'.repeat(fp.stars)}${'☆'.repeat(5-fp.stars)} – ${fp.label}</span>
+            </div>
+            <div class="near-actions">
+              <button class="mini" onclick="openDirections(${lat},${lon},'${name.replace(/'/g,"\\'")}')">${T.route}</button>
+              <button class="mini" onclick="logVisitedPlace('${name.replace(/'/g,"\\'")}', ${lat}, ${lon}, '${category}')">${T.save}</button>
+            </div>
+          </div>
+          <div class="near-score">${s}</div>
+        </div>`;
+    }).join('');
+  }
+
+  let BEST_PLACE=null;
+  function updateScoreAndRecommendation(feats){
+    const now = baseEnvScore();
+    const n = document.getElementById('scoreNow'); if(n) n.textContent = now;
+    const f = document.getElementById('scoreFill'); if(f) f.style.width = now+'%';
+    const l = document.getElementById('scoreLevel'); if(l) l.textContent = levelText(now);
+
+    const center = CS_LAST_FIX ? [CS_LAST_FIX.lat,CS_LAST_FIX.lon] : [CS_CENTER.lat,CS_CENTER.lon];
+    let best=null, bestRank=-1;
+    feats.forEach(fx=>{
+      const cat=fx.properties.category, s=scoreForPOI(cat);
+      const m=distMeters(center[0],center[1], fx.properties.lat, fx.properties.lon);
+      const fp=valueFP(cat,m,s);
+      /* randevuda restoranlara küçük bonus */
+      const dateBonus=(CURRENT_MOOD==='date' && cat==='restaurant')?8:0;
+      const rank = s - Math.min(30, m/20) + (fp.stars-3)*2 + dateBonus;
+      if(rank>bestRank){bestRank=rank; best=fx;}
+    });
+
+    if(best){
+      const cat = best.properties.category, s = scoreForPOI(cat);
+      const d = distMeters(center[0],center[1], best.properties.lat, best.properties.lon);
+      const txtHTML = `Bugün ${levelText(now).toLowerCase()} bir gün. Sana ${fmtDist(d)} mesafedeki <b>${best.properties.name}</b> önerisi — <b>%${s}</b> huzur oranı!`;
+      const elMap = document.getElementById('aiRecoMapText'); if(elMap) elMap.innerHTML = txtHTML;
+      const conf = Math.max(85, Math.min(99, Math.round(90 + (s-now)/3 )));
+      const cfMap = document.getElementById('aiConfMap'); if(cfMap) cfMap.textContent = conf+'%';
+
+      BEST_PLACE = {name:best.properties.name, lat:best.properties.lat, lon:best.properties.lon};
+      // Yol tarifi butonunu göster
+      const T = I18N[localStorage.getItem('chillspot_lang')||'tr'];
+      const metaRow = document.getElementById('aiMetaRow');
+      const oldBtn = document.getElementById('routeBestBtn');
+      if(oldBtn) oldBtn.remove();
+      const btn = document.createElement('button');
+      btn.className='route-btn'; btn.id='routeBestBtn';
+      btn.textContent = T.route + ' →';
+      btn.onclick = ()=> openDirections(BEST_PLACE.lat, BEST_PLACE.lon, BEST_PLACE.name);
+      metaRow.appendChild(btn);
+    }
+  }
+
+  async function geocodeAndCenter(q){
+    try{
+      const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}&limit=1`;
+      const r = await fetch(url, {headers:{'Accept-Language':'tr'}});
+      const j = await r.json();
+      if(j && j[0]){
+        const lat = parseFloat(j[0].lat), lon = parseFloat(j[0].lon);
+        csMap && csMap.easeTo({center:[lon, lat], zoom: 14});
+        CS_CENTER = {lat, lon};
+      }
+    }catch(e){ console.warn('geocode fail', e); }
+  }
+
+  async function search(qobj, opts={centerIfFound:false}){
+    // qobj: {text:'', cat:''}
+    CS_SEARCH_TERM = (typeof qobj==='string') ? qobj : (qobj?.text||'');
+    CS_CATEGORY_FILTER = (typeof qobj==='string') ? '' : (qobj?.cat||'');
+    if (CS_SEARCH_TERM && opts.centerIfFound){ await geocodeAndCenter(CS_SEARCH_TERM); }
+    await refreshPlaces();
+  }
+
+  async function updateFutureFromMapCenter(){
+    if(!csMap){
+      window.FUT = window.FUT || {};
+      window.FUT.region={name:'İstanbul'};
+      window.FUT.density={cafe:50,library:12,park:25};
+      aiUpdate(); updateFutureUI();
+      return;
+    }
+    const c = csMap.getCenter();
+    const [dens, city] = await Promise.all([window.computeSignals?.(c.lat,c.lng), window.detectCity?.(c.lat,c.lng)]);
+    window.FUT = window.FUT || {};
+    if(dens) window.FUT.density = dens;
+    if(city) window.FUT.region  = {name: city};
+    aiUpdate(); updateFutureUI();
+  }
+
+  function getPOIs(){ return CS_LAST_GEOJSON.features || []; }
+  function getCenter(){ return CS_LAST_FIX ? [CS_LAST_FIX.lat,CS_LAST_FIX.lon] : [CS_CENTER.lat,CS_CENTER.lon]; }
+
+  window.CS = { ensureMap, setMapStyle, useMyLocation, getPOIs, getCenter, search };
+  document.addEventListener('DOMContentLoaded', ()=>{ ensureMap(); });
+})();
+
+/* Harita uygulamasında yol tarifi aç */
+function openDirections(lat,lon,name){
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const label = encodeURIComponent(name||'Hedef');
+  const gmaps = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&destination_place_id=&travelmode=walking`;
+  const apple = `maps://?daddr=${lat},${lon}&dirflg=w&q=${label}`;
+  const osm   = `https://www.openstreetmap.org/directions?engine=graphhopper_foot&route=${lat}%2C${lon}`;
+  const url = isIOS ? apple : gmaps;
+  window.open(url, '_blank') || window.open(osm,'_blank');
+}
+
+/* ====== Sinyaller ====== */
+async function computeSignals(lat,lon){
+  const around=2000, blk=(k,v)=>`(node[${k}=${v}](around:${around},${lat},${lon});way[${k}=${v}](around:${around},${lat},${lon});relation[${k}=${v}](around:${around},${lat},${lon}););out count;`;
+  async function cnt(b){ try{const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8'},body:`[out:json][timeout:25];${b}`}); const j=await r.json(); const t=j?.elements?.[0]?.tags||{};return Object.values(t).reduce((a,b)=>a+(+b||0),0);}catch{return 0;} }
+  const [cafe,library,park] = await Promise.all([cnt(blk('amenity','cafe')),cnt(blk('amenity','library')),cnt(blk('leisure','park'))]);
+  return {cafe,library,park};
+}
+async function detectCity(lat,lon){
+  try{const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=10`); const j=await r.json(); const a=j.address||{}; return a.city||a.town||a.village||a.state||a.country||'-'; }catch{return '-';}
+}
+
+/* ====== Visits & Profile stats (localStorage) ====== */
+function getVisits(){ try{return JSON.parse(localStorage.getItem('chillspot_visits')||'[]')}catch{return []} }
+function saveVisits(arr){ localStorage.setItem('chillspot_visits', JSON.stringify(arr)); }
+function logVisitedPlace(name, lat, lon, category){
+  const city = (FUT?.region?.name)||'-';
+  const ts = Date.now();
+  const v = getVisits();
+  if(v.some(x=>x.name===name && (ts - x.ts)<1800e3)){ notify('recent duplicate check-in ignored'); return; }
+  v.push({name, lat, lon, category, city, ts}); saveVisits(v);
+  renderVisits(); updateProfileStats(); alert(`✅ Kaydedildi: ${name}`);
+}
+function renderVisits(){
+  const v = getVisits().sort((a,b)=>b.ts-a.ts);
+  const card = document.getElementById('visitListCard');
+  const box  = document.getElementById('visitList');
+  if(!v.length){ card.style.display='none'; return; }
+  card.style.display='block';
+  const fmt = t=> new Date(t).toLocaleString('tr-TR',{weekday:'short',hour:'2-digit',minute:'2-digit'});
+  box.innerHTML = v.slice(0,20).map(x=>`
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid #e5e7eb;padding:10px;border-radius:12px">
+      <div>
+        <div style="font-weight:500">${x.name}</div>
+        <div style="font-size:12px;opacity:.7">${x.city} • ${x.category}</div>
+      </div>
+      <div style="font-size:12px;opacity:.7">${fmt(x.ts)}</div>
+    </div>`).join('');
+}
+function uniqueCountByName(v){ return new Set(v.map(x=>x.name)).size; }
+function calcStreakDays(v){
+  const days = [...new Set(v.map(x=>new Date(x.ts).toDateString()))].sort((a,b)=>new Date(b)-new Date(a));
+  if(!days.length) return 0;
+  let streak=0, cur = new Date(); cur.setHours(0,0,0,0);
+  for(let i=0;i<days.length;i++){
+    const d = new Date(days[i]); d.setHours(0,0,0,0);
+    const diff = Math.round((cur - d)/86400000);
+    if(diff===0 || diff===streak){ streak++; } else break;
+  }
+  return streak;
+}
+function updateProfileStats(){
+  const v = getVisits();
+  const discovered = uniqueCountByName(v);
+  const hours = Math.max(0, Math.round(v.length * 0.8));
+  const avg = v.length? (70 + (Math.min(25, v.length))/2) : 0;
+
+  document.getElementById('st1').textContent = discovered;
+  document.getElementById('st3').textContent = hours;
+  document.getElementById('st2').textContent = (Math.min(99, Math.round(avg))) + '%';
+  document.getElementById('st4').textContent = calcStreakDays(v);
+}
+
+/* ====== Auth Overlay logic (Sign up / Login / Reset) ====== */
+let AUTH_MODE = 'signup'; // 'login' | 'signup' | 'reset'
+function showAuth(){
+  const done = localStorage.getItem('chillspot_auth_done')==='1';
+  const overlay = document.getElementById('authOverlay');
+  if(!done){ overlay.style.display='flex'; }
+  const savedName = localStorage.getItem('chillspot_name') || 'Kullanıcı';
+  document.getElementById('profileName').textContent = savedName;
+}
+function setAuthMode(mode){
+  AUTH_MODE = mode;
+  const nameWrap = document.getElementById('nameWrap');
+  const termsWrap = document.getElementById('termsWrap');
+  const submit = document.getElementById('authSubmit');
+  const toggle = document.getElementById('authToggle');
+  const sub = document.getElementById('authSub');
+  const T = I18N[localStorage.getItem('chillspot_lang')||'tr'];
+
+  if(mode==='login'){
+    nameWrap.style.display='none'; termsWrap.style.display='none';
+    submit.textContent=T.login; toggle.innerHTML = `Hesabın yok mu? <u>${T.signup}</u>`;
+    sub.textContent=T.login;
+  }else if(mode==='reset'){
+    nameWrap.style.display='none'; termsWrap.style.display='none';
+    document.querySelector('[data-t="password"]').textContent=T.password;
+    document.querySelector('.auth-title').textContent=T.resetTitle;
+    submit.textContent=T.resetBtn;
+    document.getElementById('authToggle').innerHTML = `<u>${T.backLogin}</u>`;
+    sub.textContent='';
+  }else{
+    nameWrap.style.display=''; termsWrap.style.display='';
+    document.querySelector('.auth-title').textContent=T.welcomeTitle;
+    submit.textContent=T.createAcc;
+    document.getElementById('authToggle').innerHTML = `Zaten bir hesabın var mı? <u>${T.login}</u>`;
+    sub.textContent=T.authSub;
+  }
+}
+function toggleAuthMode(){ setAuthMode(AUTH_MODE==='login'?'signup':AUTH_MODE==='signup'?'login':'login'); }
+function forgotMode(){ setAuthMode('reset'); }
+function togglePassView(){
+  const p = document.getElementById('authPass');
+  p.type = p.type==='password' ? 'text' : 'password';
+}
+function completeAuth(){
+  const email = (document.getElementById('authEmail').value||'').trim();
+  const pass  = (document.getElementById('authPass').value||'').trim();
+  if(!email || !pass){ alert('E-posta ve şifre gerekli.'); return; }
+
+  if(AUTH_MODE==='signup'){
+    const name = (document.getElementById('authName').value||'').trim();
+    const terms = document.getElementById('authTerms').checked;
+    if(!name){ alert('Lütfen adınızı girin.'); return; }
+    if(!terms){ alert('Lütfen koşulları kabul edin.'); return; }
+    if(pass.length<8){ alert('Şifre en az 8 karakter olmalı.'); return; }
+
+    localStorage.setItem('chillspot_user', JSON.stringify({email,pass,name}));
+    localStorage.setItem('chillspot_name', name);
+    localStorage.setItem('chillspot_auth_done','1');
+    document.getElementById('profileName').textContent = name;
+    document.getElementById('authOverlay').style.display='none';
+    alert('Kayıt tamamlandı! Hoş geldin ' + name + ' 👋');
+  }else if(AUTH_MODE==='login'){
+    const raw = localStorage.getItem('chillspot_user');
+    if(!raw){ alert('Henüz kayıt yok. Lütfen “Kayıt Ol” deyin.'); return; }
+    const u = JSON.parse(raw);
+    if(u.email===email && u.pass===pass){
+      localStorage.setItem('chillspot_auth_done','1');
+      document.getElementById('profileName').textContent = u.name||'Kullanıcı';
+      document.getElementById('authOverlay').style.display='none';
+      alert('Tekrar hoş geldin! 👋');
+    }else{
+      alert('E-posta veya şifre hatalı.');
+    }
+  }else if(AUTH_MODE==='reset'){
+    const raw = localStorage.getItem('chillspot_user');
+    if(!raw){ alert('Kayıt bulunamadı.'); return; }
+    const u = JSON.parse(raw);
+    if(u.email!==email){ alert('Bu e-postayla kayıt yok.'); return; }
+    if(pass.length<8){ alert('Yeni şifre en az 8 karakter olmalı.'); return; }
+    u.pass = pass; localStorage.setItem('chillspot_user', JSON.stringify(u));
+    alert('Şifre güncellendi.'); setAuthMode('login');
+  }
+}
+function logout(){
+  localStorage.setItem('chillspot_auth_done','0');
+  document.getElementById('authOverlay').style.display='flex';
+  toggleSettings(false);
+}
+
+/* ===== İlk yükleme ===== */
+document.addEventListener('DOMContentLoaded', () => {
+  applyLangStrings();
+  aiUpdate(); updateFutureUI(); showAuth(); renderVisits(); updateProfileStats();
+});
+
+/* ===== Arama için dış API köprü ===== */
+async function smartSearch(q, centerIfFound){ /* declared above, kept here to ensure order in some bundlers */ }
+</script>
+</body>
+</html>
